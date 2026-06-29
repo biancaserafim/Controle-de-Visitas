@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Controle de Visitas</title>
+<style>
+  :root {
+    --bg: #f4f3f0;
+    --card: #ffffff;
+    --border: #e0ddd6;
+    --text: #2c2c2a;
+    --text-secondary: #6b6a66;
+    --accent: #185fa5;
+    --accent-bg: #e6f1fb;
+    --ok-bg: #eaf3de; --ok-text: #3b6d11;
+    --prod-bg: #e6f1fb; --prod-text: #0c447c;
+    --aguard-bg: #faeeda; --aguard-text: #854f0b;
+    --pend-bg: #fcebeb; --pend-text: #a32d2d;
+    --final-bg: #f1efe8; --final-text: #444441;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+    padding-bottom: 70px;
+  }
+  .container { max-width: 480px; margin: 0 auto; padding: 12px; }
+  header {
+    text-align: center;
+    padding: 14px 0 10px;
+  }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header p { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  label {
+    font-size: 13px;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 5px;
+    margin-top: 12px;
+  }
+  label:first-of-type { margin-top: 0; }
+
+  input, select, textarea {
+    width: 100%;
+    font-size: 16px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 50px; }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .datahora {
+    font-size: 13px;
+    color: var(--text-secondary);
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .situacao-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .sit-btn {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 12px 8px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    text-align: center;
+  }
+  .sit-btn.active[data-val="OK"] { border-color: var(--ok-text); background: var(--ok-bg); color: var(--ok-text); }
+  .sit-btn.active[data-val="Em Produção"] { border-color: var(--prod-text); background: var(--prod-bg); color: var(--prod-text); }
+  .sit-btn.active[data-val="Aguardando Conserto"] { border-color: var(--aguard-text); background: var(--aguard-bg); color: var(--aguard-text); }
+  .sit-btn.active[data-val="Pendência"] { border-color: var(--pend-text); background: var(--pend-bg); color: var(--pend-text); }
+  .sit-btn.active[data-val="Finalizado"] { border-color: var(--final-text); background: var(--final-bg); color: var(--final-text); }
+
+  .btn-salvar {
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-salvar:active { opacity: 0.85; }
+
+  /* lista */
+  .item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .item-info p { margin: 0; }
+  .item-title { font-weight: 600; font-size: 14px; }
+  .item-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .badge.OK { background: var(--ok-bg); color: var(--ok-text); }
+  .badge.Em-Produção { background: var(--prod-bg); color: var(--prod-text); }
+  .badge.Aguardando-Conserto { background: var(--aguard-bg); color: var(--aguard-text); }
+  .badge.Pendência { background: var(--pend-bg); color: var(--pend-text); }
+  .badge.Finalizado { background: var(--final-bg); color: var(--final-text); }
+
+  .btn-del {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 18px;
+    padding: 4px 6px;
+    line-height: 1;
+  }
+  .btn-trash-confirm {
+    background: var(--pend-bg);
+    border-radius: 6px;
+  }
+
+  .empty {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13px;
+    padding: 30px 10px;
+  }
+
+  /* relatório */
+  pre {
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .btn-share {
+    width: 100%;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    border-radius: 10px;
+    background: #25D366;
+    color: #fff;
+  }
+
+  /* bottom nav */
+  nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 6px 0;
+    padding-bottom: env(safe-area-inset-bottom, 6px);
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  nav button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  nav button.active { color: var(--accent); }
+  nav button .ic { font-size: 20px; }
+
+  .config-card { text-align: center; }
+  .config-card label { text-align: left; }
+
+  .tipo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .tipo-btn {
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 8px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    text-align: center;
+  }
+  .tipo-btn.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+
+  .hidden { display: none !important; }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item input[type="checkbox"] {
+    width: 20px; height: 20px;
+    flex-shrink: 0;
+  }
+  .check-item .item-title { font-size: 14px; font-weight: 600; }
+  .check-item .item-sub { font-size: 12px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Controle de Visitas</h1>
+    <p id="header-sub">Setor de qualidade</p>
+  </header>
+
+  <!-- VIEW: CONFIG (primeiro uso) -->
+  <div id="view-config" class="view">
+    <div class="card config-card">
+      <p style="font-weight:600; margin-bottom:10px;">Configuração inicial</p>
+      <label style="text-align:left;">Nome da revisora</label>
+      <input id="config-nome" type="text" placeholder="Ex: Bianca" />
+      <button class="btn-salvar" id="btn-config-salvar">Salvar e continuar</button>
+    </div>
+  </div>
+
+  <!-- VIEW: NOVA VISITA -->
+  <div id="view-nova" class="view">
+    <div class="card">
+      <div class="datahora">
+        <span>🕒</span>
+        <span id="datahora-display"></span>
+      </div>
+
+      <label style="margin-top:0;">Tipo de visita</label>
+      <div class="tipo-grid" id="tipo-grid">
+        <button class="tipo-btn" data-val="Paletó">Paletó</button>
+        <button class="tipo-btn" data-val="Preparação">Preparação</button>
+      </div>
+
+      <label>Terceirizada</label>
+      <input id="f-terceirizada" type="text" placeholder="Ex: Maria" autocomplete="off" />
+
+      <label>Ordem de Corte (OC)</label>
+      <input id="f-oc" type="text" placeholder="Ex: 25487" inputmode="numeric" autocomplete="off" />
+
+      <label>Cor</label>
+      <input id="f-cor" type="text" placeholder="Ex: Preto" autocomplete="off" />
+
+      <div id="consertos-wrap">
+        <label>Quantidade de consertos</label>
+        <input id="f-consertos" type="number" min="0" value="0" inputmode="numeric" />
+      </div>
+
+      <label>Situação</label>
+      <div class="situacao-grid" id="situacao-grid">
+        <button class="sit-btn" data-val="OK">OK</button>
+        <button class="sit-btn" data-val="Em Produção">Em Produção</button>
+        <button class="sit-btn" data-val="Aguardando Conserto">Aguard. Conserto</button>
+        <button class="sit-btn" data-val="Pendência">Pendência</button>
+        <button class="sit-btn" data-val="Finalizado">Finalizado</button>
+      </div>
+
+      <label>Observação (opcional)</label>
+      <textarea id="f-obs" placeholder="Detalhes rápidos..."></textarea>
+
+      <div id="edit-banner" class="hidden" style="background:var(--accent-bg); color:var(--accent); font-size:13px; font-weight:600; padding:8px 12px; border-radius:8px; margin-top:12px; text-align:center;">
+        Editando registro existente
+      </div>
+
+      <button class="btn-salvar" id="btn-salvar">Salvar visita</button>
+      <button class="btn-salvar hidden" id="btn-duplicar" style="background:#fff; color:var(--accent); border:1.5px solid var(--accent); margin-top:8px;">Salvar como nova visita</button>
+      <button class="btn-salvar hidden" id="btn-cancelar-edicao" style="background:#fff; color:var(--text-secondary); border:1.5px solid var(--border); margin-top:8px;">Cancelar edição</button>
+    </div>
+  </div>
+
+  <!-- VIEW: LISTA DO DIA -->
+  <div id="view-lista" class="view">
+    <input id="busca-lista" type="text" placeholder="🔍 Buscar terceirizada ou OC..." style="margin-bottom:10px;" />
+    <div id="lista-content"></div>
+  </div>
+
+  <!-- VIEW: PENDÊNCIAS -->
+  <div id="view-pend" class="view">
+    <input id="busca-pend" type="text" placeholder="🔍 Buscar terceirizada ou OC..." style="margin-bottom:10px;" />
+    <div id="pend-content"></div>
+  </div>
+
+  <!-- VIEW: RELATÓRIO -->
+  <div id="view-rel" class="view">
+    <div class="card">
+      <p style="font-weight:600; font-size:14px; margin-bottom:8px;">Selecione as visitas para o relatório</p>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button id="btn-marcar-todos" style="flex:1; font-size:12px; padding:6px; border:1px solid var(--border); border-radius:8px; background:#fff; color:var(--text-secondary);">Marcar todos</button>
+        <button id="btn-desmarcar-todos" style="flex:1; font-size:12px; padding:6px; border:1px solid var(--border); border-radius:8px; background:#fff; color:var(--text-secondary);">Desmarcar todos</button>
+      </div>
+      <div id="rel-checklist"></div>
+    </div>
+    <div class="card">
+      <p style="font-weight:600; font-size:14px; margin-bottom:8px;">Pré-visualização</p>
+      <pre id="rel-texto"></pre>
+      <button class="btn-share" id="btn-share">📤 Compartilhar no WhatsApp</button>
+    </div>
+  </div>
+
+</div>
+
+<nav>
+  <button class="nav-btn active" data-view="nova"><span class="ic">📝</span>Nova</button>
+  <button class="nav-btn" data-view="lista"><span class="ic">📋</span>Lista</button>
+  <button class="nav-btn" data-view="pend"><span class="ic">⚠️</span>Pendências</button>
+  <button class="nav-btn" data-view="rel"><span class="ic">📄</span>Relatório</button>
+</nav>
+
+<script>
+const STORAGE_KEY = 'visitas_data';
+const CONFIG_KEY = 'visitas_config';
+
+let visitas = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let config = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
+
+let situacaoSelecionada = null;
+let tipoSelecionado = null;
+let editandoId = null;
+
+// ---- datas / formatação ----
+function hojeStr() {
+  const d = new Date();
+  return d.toLocaleDateString('pt-BR'); // dd/mm/aaaa
+}
+function horaStr() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+function atualizarDataHora() {
+  document.getElementById('datahora-display').textContent = hojeStr() + ' - ' + horaStr();
+}
+atualizarDataHora();
+setInterval(atualizarDataHora, 30000);
+
+// ---- configuração inicial ----
+function checarConfig() {
+  if (!config || !config.nomeRevisora) {
+    document.getElementById('view-config').classList.add('active');
+    document.querySelector('nav').style.display = 'none';
+  } else {
+    document.getElementById('header-sub').textContent = 'Revisora: ' + config.nomeRevisora;
+    document.getElementById('view-nova').classList.add('active');
+  }
+}
+checarConfig();
+
+document.getElementById('btn-config-salvar').addEventListener('click', () => {
+  const nome = document.getElementById('config-nome').value.trim();
+  if (!nome) { alert('Digite seu nome.'); return; }
+  config = { nomeRevisora: nome };
+  localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+  document.getElementById('header-sub').textContent = 'Revisora: ' + nome;
+  document.getElementById('view-config').classList.remove('active');
+  document.querySelector('nav').style.display = 'flex';
+  document.getElementById('view-nova').classList.add('active');
+});
+
+// ---- seleção de tipo de visita ----
+document.querySelectorAll('.tipo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tipo-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    tipoSelecionado = btn.dataset.val;
+    const consertosWrap = document.getElementById('consertos-wrap');
+    if (tipoSelecionado === 'Preparação') {
+      consertosWrap.classList.add('hidden');
+      document.getElementById('f-consertos').value = 0;
+    } else {
+      consertosWrap.classList.remove('hidden');
+    }
+  });
+});
+
+// ---- seleção de situação ----
+document.querySelectorAll('.sit-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.sit-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    situacaoSelecionada = btn.dataset.val;
+  });
+});
+
+// ---- salvar visita (criar ou editar) ----
+document.getElementById('btn-salvar').addEventListener('click', () => {
+  const dados = coletarDadosForm();
+  if (!dados) return;
+
+  if (editandoId) {
+    const idx = visitas.findIndex(v => v.id === editandoId);
+    if (idx !== -1) {
+      visitas[idx] = { ...visitas[idx], ...dados };
+    }
+    sairEdicao();
+  } else {
+    visitas.unshift({ id: Date.now().toString(), data: hojeStr(), hora: horaStr(), revisora: config.nomeRevisora, ...dados });
+  }
+
+  salvar();
+  limparFormulario();
+  document.getElementById('f-terceirizada').focus();
+});
+
+// ---- salvar como nova visita (duplicar) ----
+document.getElementById('btn-duplicar').addEventListener('click', () => {
+  const dados = coletarDadosForm();
+  if (!dados) return;
+  visitas.unshift({ id: Date.now().toString(), data: hojeStr(), hora: horaStr(), revisora: config.nomeRevisora, ...dados });
+  sairEdicao();
+  salvar();
+  limparFormulario();
+  document.getElementById('f-terceirizada').focus();
+});
+
+// ---- cancelar edição ----
+document.getElementById('btn-cancelar-edicao').addEventListener('click', () => {
+  sairEdicao();
+  limparFormulario();
+});
+
+function coletarDadosForm() {
+  const terceirizada = document.getElementById('f-terceirizada').value.trim();
+  const oc = document.getElementById('f-oc').value.trim();
+  const cor = document.getElementById('f-cor').value.trim();
+  const consertos = parseInt(document.getElementById('f-consertos').value) || 0;
+  const obs = document.getElementById('f-obs').value.trim();
+
+  if (!tipoSelecionado) {
+    alert('Selecione o tipo de visita.');
+    return null;
+  }
+  if (!terceirizada) {
+    alert('Informe o nome da terceirizada.');
+    return null;
+  }
+  if (!situacaoSelecionada) {
+    alert('Selecione a situação.');
+    return null;
+  }
+
+  return {
+    tipo: tipoSelecionado,
+    terceirizada, oc, cor,
+    consertos: tipoSelecionado === 'Preparação' ? 0 : consertos,
+    situacao: situacaoSelecionada,
+    observacao: obs
+  };
+}
+
+function limparFormulario() {
+  document.getElementById('f-terceirizada').value = '';
+  document.getElementById('f-oc').value = '';
+  document.getElementById('f-cor').value = '';
+  document.getElementById('f-consertos').value = 0;
+  document.getElementById('f-obs').value = '';
+  document.querySelectorAll('.sit-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tipo-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('consertos-wrap').classList.remove('hidden');
+  situacaoSelecionada = null;
+  tipoSelecionado = null;
+}
+
+function preencherFormulario(v) {
+  document.getElementById('f-terceirizada').value = v.terceirizada || '';
+  document.getElementById('f-oc').value = v.oc || '';
+  document.getElementById('f-cor').value = v.cor || '';
+  document.getElementById('f-consertos').value = v.consertos || 0;
+  document.getElementById('f-obs').value = v.observacao || '';
+
+  document.querySelectorAll('.tipo-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.val === v.tipo);
+  });
+  tipoSelecionado = v.tipo;
+  if (v.tipo === 'Preparação') {
+    document.getElementById('consertos-wrap').classList.add('hidden');
+  } else {
+    document.getElementById('consertos-wrap').classList.remove('hidden');
+  }
+
+  document.querySelectorAll('.sit-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.val === v.situacao);
+  });
+  situacaoSelecionada = v.situacao;
+}
+
+function editarVisita(id) {
+  const v = visitas.find(x => x.id === id);
+  if (!v) return;
+  preencherFormulario(v);
+  editandoId = id;
+
+  document.getElementById('edit-banner').classList.remove('hidden');
+  document.getElementById('btn-salvar').textContent = 'Salvar alterações';
+  document.getElementById('btn-duplicar').classList.remove('hidden');
+  document.getElementById('btn-cancelar-edicao').classList.remove('hidden');
+
+  // ir para a aba "Nova visita"
+  document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-nova').classList.add('active');
+  document.querySelector('.nav-btn[data-view="nova"]').classList.add('active');
+
+  window.scrollTo(0, 0);
+}
+
+function sairEdicao() {
+  editandoId = null;
+  document.getElementById('edit-banner').classList.add('hidden');
+  document.getElementById('btn-salvar').textContent = 'Salvar visita';
+  document.getElementById('btn-duplicar').classList.add('hidden');
+  document.getElementById('btn-cancelar-edicao').classList.add('hidden');
+}
+
+function salvar() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(visitas));
+  renderLista();
+  renderPend();
+  renderRel();
+}
+
+let pendenteExclusao = null;
+
+function excluirVisita(id) {
+  if (pendenteExclusao !== id) {
+    // primeiro toque: pede confirmação visual no próprio botão
+    pendenteExclusao = id;
+    renderLista();
+    renderPend();
+    return;
+  }
+  // segundo toque: confirma exclusão
+  pendenteExclusao = null;
+  visitas = visitas.filter(v => v.id !== id);
+  salvar();
+}
+
+function badgeClass(sit) {
+  return sit.replace(/ /g, '-');
+}
+
+function visitasDeHoje() {
+  const hoje = hojeStr();
+  return visitas.filter(v => v.data === hoje);
+}
+
+// ---- lista do dia ----
+function renderLista() {
+  const el = document.getElementById('lista-content');
+  const termo = document.getElementById('busca-lista').value.trim().toLowerCase();
+  let lista = visitasDeHoje();
+  if (termo) {
+    lista = lista.filter(v =>
+      (v.terceirizada || '').toLowerCase().includes(termo) ||
+      (v.oc || '').toLowerCase().includes(termo)
+    );
+  }
+  if (lista.length === 0) {
+    el.innerHTML = '<div class="empty">' + (termo ? 'Nenhum resultado encontrado.' : 'Nenhuma visita registrada hoje.') + '</div>';
+    return;
+  }
+  let html = '';
+  lista.forEach(v => {
+    html += `<div class="item">
+      <div class="item-info">
+        <p class="item-title">${escapeHtml(v.terceirizada)} <span style="color:var(--text-secondary); font-weight:400;">- OC ${escapeHtml(v.oc || '-')}</span></p>
+        <p class="item-sub">${v.data} · ${v.tipo || ''} · ${escapeHtml(v.cor || '-')}${v.tipo !== 'Preparação' ? ' · ' + v.consertos + ' conserto(s)' : ''}</p>
+      </div>
+      <span class="badge ${badgeClass(v.situacao)}">${v.situacao}</span>
+      <button class="btn-del btn-edit" data-id="${v.id}">✏️</button>
+      <button class="btn-del btn-trash ${pendenteExclusao === v.id ? 'btn-trash-confirm' : ''}" data-id="${v.id}">${pendenteExclusao === v.id ? '✅' : '🗑️'}</button>
+    </div>`;
+  });
+  el.innerHTML = html;
+  ligarBotoesAcao(el);
+}
+document.getElementById('busca-lista').addEventListener('input', renderLista);
+
+// ---- pendências ----
+function renderPend() {
+  const el = document.getElementById('pend-content');
+  const termo = document.getElementById('busca-pend').value.trim().toLowerCase();
+  let pend = visitas.filter(v => v.situacao === 'Aguardando Conserto' || v.situacao === 'Pendência');
+  if (termo) {
+    pend = pend.filter(v =>
+      (v.terceirizada || '').toLowerCase().includes(termo) ||
+      (v.oc || '').toLowerCase().includes(termo)
+    );
+  }
+  if (pend.length === 0) {
+    el.innerHTML = '<div class="empty">' + (termo ? 'Nenhum resultado encontrado.' : 'Nenhuma pendência. Tudo certo!') + '</div>';
+    return;
+  }
+  let html = '';
+  pend.forEach(v => {
+    html += `<div class="item">
+      <div class="item-info">
+        <p class="item-title">${escapeHtml(v.terceirizada)} <span style="color:var(--text-secondary); font-weight:400;">- OC ${escapeHtml(v.oc || '-')}</span></p>
+        <p class="item-sub">${v.data} · ${v.tipo || ''} · ${escapeHtml(v.cor || '-')}${v.tipo !== 'Preparação' && v.consertos > 0 ? ' · ' + v.consertos + ' conserto(s)' : ''}${v.observacao ? ' · ' + escapeHtml(v.observacao) : ''}</p>
+      </div>
+      <span class="badge ${badgeClass(v.situacao)}">${v.situacao}</span>
+      <button class="btn-del btn-edit" data-id="${v.id}">✏️</button>
+      <button class="btn-del btn-trash ${pendenteExclusao === v.id ? 'btn-trash-confirm' : ''}" data-id="${v.id}">${pendenteExclusao === v.id ? '✅' : '🗑️'}</button>
+    </div>`;
+  });
+  el.innerHTML = html;
+  ligarBotoesAcao(el);
+}
+
+document.getElementById('busca-pend').addEventListener('input', renderPend);
+
+// ---- ações de editar/excluir (delegação de evento) ----
+function ligarBotoesAcao(container) {
+  container.querySelectorAll('.btn-edit').forEach(btn => {
+    btn.addEventListener('click', () => editarVisita(btn.dataset.id));
+  });
+  container.querySelectorAll('.btn-trash').forEach(btn => {
+    btn.addEventListener('click', () => excluirVisita(btn.dataset.id));
+  });
+}
+
+// ---- relatório ----
+let relSelecionados = new Set();
+
+function renderRel() {
+  const lista = visitasDeHoje();
+  const checklistEl = document.getElementById('rel-checklist');
+
+  if (lista.length === 0) {
+    checklistEl.innerHTML = '<div class="empty">Nenhuma visita registrada hoje.</div>';
+    document.getElementById('rel-texto').textContent = '';
+    return;
+  }
+
+  // remove seleções de visitas que não existem mais hoje
+  const idsHoje = new Set(lista.map(v => v.id));
+  relSelecionados.forEach(id => { if (!idsHoje.has(id)) relSelecionados.delete(id); });
+
+  let html = '';
+  lista.forEach(v => {
+    const checked = relSelecionados.has(v.id) ? 'checked' : '';
+    html += `<label class="check-item">
+      <input type="checkbox" data-id="${v.id}" ${checked} onchange="toggleRelSelecao('${v.id}', this.checked)" />
+      <div>
+        <p class="item-title">${escapeHtml(v.terceirizada)} <span style="color:var(--text-secondary); font-weight:400;">- OC ${escapeHtml(v.oc || '-')}</span></p>
+        <p class="item-sub">${escapeHtml(v.cor || '-')} · ${v.situacao}</p>
+      </div>
+    </label>`;
+  });
+  checklistEl.innerHTML = html;
+
+  gerarTextoRel();
+}
+
+function toggleRelSelecao(id, checked) {
+  if (checked) relSelecionados.add(id);
+  else relSelecionados.delete(id);
+  gerarTextoRel();
+}
+
+document.getElementById('btn-marcar-todos').addEventListener('click', () => {
+  visitasDeHoje().forEach(v => relSelecionados.add(v.id));
+  renderRel();
+});
+
+document.getElementById('btn-desmarcar-todos').addEventListener('click', () => {
+  relSelecionados.clear();
+  renderRel();
+});
+
+function gerarTextoRel() {
+  const lista = visitasDeHoje().filter(v => relSelecionados.has(v.id));
+
+  if (lista.length === 0) {
+    document.getElementById('rel-texto').textContent = 'Nenhuma visita selecionada.';
+    return;
+  }
+
+  let texto = '';
+  lista.forEach(v => {
+    texto += `${v.terceirizada} - ${v.tipo || '-'} - OC ${v.oc || '-'} - ${hojeStr()} - ${v.cor || '-'} - ${v.situacao}\n`;
+  });
+  texto = texto.trim();
+
+  document.getElementById('rel-texto').textContent = texto;
+}
+
+document.getElementById('btn-share').addEventListener('click', () => {
+  const texto = document.getElementById('rel-texto').textContent;
+  if (navigator.share) {
+    navigator.share({ text: texto }).catch(() => {});
+  } else {
+    const url = 'https://wa.me/?text=' + encodeURIComponent(texto);
+    window.open(url, '_blank');
+  }
+});
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ---- navegação ----
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+    btn.classList.add('active');
+  });
+});
+
+// render inicial
+renderLista();
+renderPend();
+renderRel();
+</script>
+</body>
+</html>
